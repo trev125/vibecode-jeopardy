@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jeopardy Host Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      .buzzed {
+        animation: pulse 1s infinite;
+      }
+      @keyframes pulse {
+        0% {
+          background-color: #ffffa3;
+        }
+        50% {
+          background-color: #ffff70;
+        }
+        100% {
+          background-color: #ffffa3;
+        }
+      }
+
+      /* Toast notification styles */
+      .toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        max-width: 300px;
+      }
+
+      .toast {
+        margin-bottom: 10px;
+        transform: translateX(400px);
+        transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+        opacity: 0;
+      }
+
+      .toast.show {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body class="font-sans max-w-4xl mx-auto p-5 bg-gray-100 min-h-screen">
+    <!-- Toast notification container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">
+      🎯 Jeopardy Host Control
+    </h1>
+
+    <!-- Fixed status message container - prevents layout shifts -->
+    <div class="h-16 mb-4">
+      <div
+        id="status-message"
+        class="hidden p-3 rounded-md shadow-sm font-medium transition-all duration-300 ease-in-out"
+      ></div>
+    </div>
+
+    <!-- Current Question Display -->
+    <div
+      id="current-question-section"
+      class="bg-white p-6 rounded-lg shadow-md mb-6 hidden"
+    >
+      <h2 class="text-xl font-bold text-gray-800 mb-4">📝 Current Question</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <div class="text-sm font-medium text-gray-600 mb-1">
+            Category & Points
+          </div>
+          <div
+            id="current-category-points"
+            class="text-lg font-semibold text-blue-600"
+          ></div>
+        </div>
+        <div>
+          <div class="text-sm font-medium text-gray-600 mb-1">Question</div>
+          <div id="current-question-text" class="text-base text-gray-800"></div>
+        </div>
+      </div>
+      <div class="mt-4">
+        <div class="text-sm font-medium text-gray-600 mb-1">Answer</div>
+        <div
+          id="current-answer-text"
+          class="text-base font-medium text-green-700 bg-green-50 p-3 rounded border"
+        ></div>
+      </div>
+
+      <!-- Buzzer Status -->
+      <div class="mt-4">
+        <div class="text-sm font-medium text-gray-600 mb-1">Buzzer Status</div>
+        <div
+          id="current-buzzer-status"
+          class="text-base font-medium p-3 rounded border bg-gray-50 text-gray-700"
+        >
+          No one has buzzed in yet
+        </div>
+      </div>
+
+      <!-- Quick Question Actions -->
+      <div class="mt-6 pt-4 border-t border-gray-200">
+        <div class="text-sm font-medium text-gray-600 mb-3">
+          Quick Actions for Current Question:
+        </div>
+        <div class="flex space-x-4">
+          <button
+            id="current-question-correct"
+            onclick="markCurrentQuestionCorrect()"
+            class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition-colors duration-200 flex-1"
+          >
+            ✅ Mark Buzzed Player Correct
+          </button>
+          <button
+            id="current-question-incorrect"
+            onclick="markCurrentQuestionIncorrect()"
+            class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-colors duration-200 flex-1"
+          >
+            ❌ Mark Buzzed Player Incorrect
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Double Control -->
+    <div
+      id="daily-double-section"
+      class="bg-yellow-50 border-2 border-yellow-300 p-6 rounded-lg shadow-md mb-6 hidden"
+    >
+      <h2 class="text-xl font-bold text-yellow-800 mb-4">
+        🎲 Daily Double Control
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label
+            for="custom-points"
+            class="block text-sm font-bold text-gray-700 mb-2"
+          >
+            Custom Point Value:
+          </label>
+          <input
+            type="number"
+            id="custom-points"
+            min="100"
+            max="2000"
+            step="100"
+            value="1000"
+            class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-gray-700 mb-2">
+            Which Player Can Buzz In:
+          </label>
+          <select
+            id="selected-player"
+            class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+          >
+            <option value="all">All Players</option>
+            <option value="green">Slytherin</option>
+            <option value="red">Gryffindor</option>
+            <option value="yellow">Hufflepuff</option>
+            <option value="blue">Ravenclaw</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-4 flex space-x-4">
+        <button
+          id="activate-daily-double-btn"
+          onclick="activateDailyDouble()"
+          class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200 flex-1"
+        >
+          🎯 Activate Daily Double
+        </button>
+        <button
+          id="cancel-daily-double-btn"
+          onclick="cancelDailyDouble()"
+          class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
+        >
+          ❌ Cancel
+        </button>
+      </div>
+    </div>
+
+    <div class="flex space-x-4 mb-6">
+      <button
+        id="ready-button"
+        class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg text-lg shadow-md transition-colors duration-200 flex-1"
+      >
+        🚨 I'm Ready – Enable Buzzers
+      </button>
+      <button
+        id="daily-double-button"
+        onclick="showDailyDoubleControls()"
+        class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-4 px-6 rounded-lg text-lg shadow-md transition-colors duration-200"
+      >
+        🎲 Daily Double
+      </button>
+    </div>
+
+    <!-- Quick Navigation -->
+    <div class="text-center mb-6">
+      <a
+        href="/board"
+        target="_blank"
+        class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200 inline-block"
+      >
+        📋 View Jeopardy Board
+      </a>
+    </div>
+
+    <h2
+      class="text-2xl font-bold text-gray-700 border-b-2 border-blue-400 pb-2 mb-4"
+    >
+      📊 Scores
+    </h2>
+
+    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+      <table id="scores-table" class="w-full">
+        <thead>
+          <tr class="bg-blue-500 text-white">
+            <th class="px-4 py-3 text-left font-bold">Team</th>
+            <th class="px-4 py-3 text-left font-bold">Score</th>
+            <th class="px-4 py-3 text-left font-bold">Status</th>
+          </tr>
+        </thead>
+        <tbody id="scores-tbody" class="divide-y divide-gray-200">
+          <!-- Scores will be populated by JavaScript -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="text-center space-x-4">
+      <button
+        onclick="resetScores()"
+        class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-md transition-colors duration-200"
+      >
+        🔄 Reset Scores
+      </button>
+      <button
+        id="reset-buzzers-btn"
+        onclick="resetBuzzers()"
+        class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-md transition-colors duration-200 hidden"
+      >
+        🔕 Reset Buzzers
+      </button>
+    </div>
+
+    <script>
+      // Initial state
+      let currentState = {
+        value: 0,
+        daily_double: false,
+        scores: { slytherin: 0, gryffindor: 0, hufflepuff: 0, ravenclaw: 0 },
+        buzzed_player: null,
+      };
+
+      // Initialize the interface
+      document.addEventListener("DOMContentLoaded", () => {
+        refreshState();
+        refreshCurrentQuestion();
+        setInterval(checkForBuzzerEvents, 500);
+        setInterval(refreshCurrentQuestion, 2000); // Check for current question updates
+      });
+
+      // Ready button click
+      document.getElementById("ready-button").onclick = async function () {
+        try {
+          const response = await fetch("/ready");
+          const result = await response.json();
+
+          if (response.ok) {
+            showToast("Buzzers activated!", "success");
+          } else {
+            showToast(result.error || "Error activating buzzers", "error");
+          }
+        } catch (error) {
+          showToast("Connection error", "error");
+        }
+      };
+
+      // Update score function
+      // Reset scores function
+      function resetScores() {
+        fetch("/reset_scores")
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.status === "success") {
+              showToast("Scores reset!", "success");
+              currentState = data.state;
+              updateScoresTable();
+            } else {
+              showToast(data.error || "Error resetting scores", "error");
+            }
+          })
+          .catch((error) => {
+            showToast("Connection error", "error");
+          });
+      }
+
+      // Reset buzzers function
+      function resetBuzzers() {
+        fetch("/reset_buzzers")
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.status === "success") {
+              showToast("Buzzers reset!", "success");
+              currentState = data.state;
+              updateScoresTable();
+            } else {
+              showToast(data.error || "Error resetting buzzers", "error");
+            }
+          })
+          .catch((error) => {
+            showToast("Connection error", "error");
+          });
+      }
+
+      // Refresh current question from server
+      function refreshCurrentQuestion() {
+        fetch("/api/current-question")
+          .then((response) => response.json())
+          .then((data) => {
+            updateCurrentQuestionDisplay(data.question);
+          })
+          .catch((error) => {
+            console.error("Error refreshing current question:", error);
+          });
+      }
+
+      // Update current question display
+      function updateCurrentQuestionDisplay(question) {
+        const section = document.getElementById("current-question-section");
+        const categoryPoints = document.getElementById(
+          "current-category-points"
+        );
+        const questionText = document.getElementById("current-question-text");
+        const answerText = document.getElementById("current-answer-text");
+        const buzzerStatus = document.getElementById("current-buzzer-status");
+
+        if (question) {
+          section.classList.remove("hidden");
+
+          // Show custom points if it's Daily Double with a custom value
+          const displayPoints =
+            currentState.daily_double && currentState.value > question.points
+              ? currentState.value
+              : question.points;
+
+          categoryPoints.textContent = `${
+            question.category
+          } - $${displayPoints}${
+            question.dailyDouble || currentState.daily_double
+              ? " (Daily Double!)"
+              : ""
+          }`;
+          questionText.textContent = question.question;
+          answerText.textContent = question.answer;
+
+          // Update buzzer status
+          if (currentState.buzzed_player) {
+            const playerName =
+              currentState.buzzed_player.charAt(0).toUpperCase() +
+              currentState.buzzed_player.slice(1);
+            buzzerStatus.innerHTML = `<strong class="text-yellow-700">🔔 ${playerName} Team has buzzed in!</strong>`;
+            buzzerStatus.className =
+              "text-base font-medium p-3 rounded border bg-yellow-100 text-yellow-800";
+          } else {
+            buzzerStatus.textContent = "No one has buzzed in yet";
+            buzzerStatus.className =
+              "text-base font-medium p-3 rounded border bg-gray-50 text-gray-700";
+          }
+        } else {
+          section.classList.add("hidden");
+        }
+      }
+
+      // Refresh state from server
+      function refreshState() {
+        fetch("/get_state")
+          .then((response) => response.json())
+          .then((data) => {
+            console.log("Refreshed state:", data);
+            currentState = data;
+            updateScoresTable();
+          })
+          .catch((error) => {
+            console.error("Error refreshing state:", error);
+          });
+      }
+
+      // Check for buzzer events
+      function checkForBuzzerEvents() {
+        fetch("/get_state")
+          .then((response) => response.json())
+          .then((data) => {
+            const prevState = localStorage.getItem("buzzedPlayer");
+            const currentBuzzed = data.buzzed_player || "none";
+
+            if (prevState !== currentBuzzed) {
+              console.log(
+                `Buzzer state changed: ${prevState} -> ${currentBuzzed}`
+              );
+              localStorage.setItem("buzzedPlayer", currentBuzzed);
+              currentState = data;
+              updateScoresTable();
+            }
+          })
+          .catch((error) => {
+            console.error("Error checking for buzzer events:", error);
+          });
+      }
+
+      // Update the scores table
+      function updateScoresTable() {
+        const tbody = document.getElementById("scores-tbody");
+        const resetBtn = document.getElementById("reset-buzzers-btn");
+
+        tbody.innerHTML = "";
+
+        for (const [team, score] of Object.entries(currentState.scores)) {
+          const row = document.createElement("tr");
+          const isBuzzed = currentState.buzzed_player === team;
+
+          // Apply Tailwind classes for table rows
+          row.className = `hover:bg-gray-50 transition-colors duration-200 ${
+            isBuzzed ? "buzzed font-bold" : ""
+          }`;
+
+          row.innerHTML = `
+            <td class="px-4 py-3 font-medium ${
+              isBuzzed ? "text-yellow-800" : "text-gray-900"
+            }">${team.charAt(0).toUpperCase() + team.slice(1)}</td>
+            <td class="px-4 py-3 text-lg font-semibold ${
+              isBuzzed ? "text-yellow-800" : "text-gray-700"
+            }">${score}</td>
+            <td class="px-4 py-3">
+              ${
+                isBuzzed
+                  ? '<strong class="text-yellow-700 bg-yellow-100 px-2 py-1 rounded-full text-sm">🔔 Buzzed In!</strong>'
+                  : ""
+              }
+            </td>
+          `;
+
+          tbody.appendChild(row);
+        }
+
+        // Show/hide reset buzzers button using Tailwind classes
+        if (currentState.buzzed_player) {
+          resetBtn.classList.remove("hidden");
+        } else {
+          resetBtn.classList.add("hidden");
+        }
+
+        // Update buzzer status in current question section if it's visible
+        const section = document.getElementById("current-question-section");
+        if (!section.classList.contains("hidden")) {
+          const buzzerStatus = document.getElementById("current-buzzer-status");
+          if (currentState.buzzed_player) {
+            const playerName =
+              currentState.buzzed_player.charAt(0).toUpperCase() +
+              currentState.buzzed_player.slice(1);
+            buzzerStatus.innerHTML = `<strong class="text-yellow-700">🔔 ${playerName} Team has buzzed in!</strong>`;
+            buzzerStatus.className =
+              "text-base font-medium p-3 rounded border bg-yellow-100 text-yellow-800";
+          } else {
+            buzzerStatus.textContent = "No one has buzzed in yet";
+            buzzerStatus.className =
+              "text-base font-medium p-3 rounded border bg-gray-50 text-gray-700";
+          }
+        }
+      }
+
+      // Show toast notification - stacking in top right
+      function showToast(message, type) {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+
+        toast.className = `toast p-3 rounded-md shadow-lg font-medium max-w-sm border`;
+
+        if (type === "success") {
+          toast.classList.add(
+            "bg-green-100",
+            "text-green-800",
+            "border-green-200"
+          );
+        } else if (type === "error") {
+          toast.classList.add("bg-red-100", "text-red-800", "border-red-200");
+        }
+
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        // Animate in
+        setTimeout(() => toast.classList.add("show"), 10);
+
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+          toast.classList.remove("show");
+          setTimeout(() => {
+            if (container.contains(toast)) {
+              container.removeChild(toast);
+            }
+          }, 300);
+        }, 5000);
+      }
+
+      // Show status message - now with fixed positioning to prevent layout shifts
+      function showStatus(message, type) {
+        const statusDiv = document.getElementById("status-message");
+        statusDiv.textContent = message;
+
+        // Remove all status classes
+        statusDiv.classList.remove(
+          "bg-green-100",
+          "text-green-800",
+          "border-green-200"
+        );
+        statusDiv.classList.remove(
+          "bg-red-100",
+          "text-red-800",
+          "border-red-200"
+        );
+
+        // Add appropriate classes based on type
+        if (type === "success") {
+          statusDiv.classList.add(
+            "bg-green-100",
+            "text-green-800",
+            "border",
+            "border-green-200"
+          );
+        } else if (type === "error") {
+          statusDiv.classList.add(
+            "bg-red-100",
+            "text-red-800",
+            "border",
+            "border-red-200"
+          );
+        }
+
+        statusDiv.classList.remove("hidden");
+
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+          statusDiv.classList.add("hidden");
+        }, 5000);
+      }
+
+      // Mark current question as correct - works exactly like board page
+      async function markCurrentQuestionCorrect() {
+        try {
+          // Get current game state to know who buzzed
+          const stateResponse = await fetch("/get_state");
+          const gameState = await stateResponse.json();
+
+          if (!gameState.buzzed_player) {
+            showToast("No player has buzzed in!", "error");
+            return;
+          }
+
+          // Award points to the buzzer player
+          const correctResponse = await fetch(
+            `/correct/${gameState.buzzed_player}`
+          );
+
+          if (correctResponse.ok) {
+            const result = await correctResponse.json();
+            currentState = result.state;
+            updateScoresTable();
+
+            showToast(
+              `${gameState.buzzed_player.toUpperCase()} team got it right! +$${
+                gameState.value * (gameState.daily_double ? 2 : 1)
+              }. Answer revealed on board - complete the question there.`,
+              "success"
+            );
+
+            // The board will detect the score change and auto-reveal the answer
+            // The board modal should stay open for the host to complete the question
+          } else {
+            showToast("Failed to award points", "error");
+          }
+        } catch (error) {
+          console.error("Error processing correct answer:", error);
+          showToast("Failed to process correct answer", "error");
+        }
+      }
+
+      // Mark current question as incorrect - works exactly like board page
+      async function markCurrentQuestionIncorrect() {
+        try {
+          // Get current game state to know who buzzed
+          const stateResponse = await fetch("/get_state");
+          const gameState = await stateResponse.json();
+
+          if (!gameState.buzzed_player) {
+            showToast("No player has buzzed in!", "error");
+            return;
+          }
+
+          // Deduct points from the buzzer player
+          const incorrectResponse = await fetch(
+            `/incorrect/${gameState.buzzed_player}`
+          );
+
+          if (incorrectResponse.ok) {
+            const result = await incorrectResponse.json();
+            currentState = result.state;
+            updateScoresTable();
+
+            // Add the incorrect team to excluded list and reset buzzers for others
+            const excludedTeams = [gameState.buzzed_player];
+            const resetResponse = await fetch("/reset_buzzers_exclude", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                excludedTeams: excludedTeams,
+              }),
+            });
+
+            if (resetResponse.ok) {
+              const remainingTeams = [
+                "slytherin",
+                "gryffindor",
+                "hufflepuff",
+                "ravenclaw",
+              ].filter((team) => !excludedTeams.includes(team));
+
+              if (remainingTeams.length > 0) {
+                showToast(
+                  `${gameState.buzzed_player.toUpperCase()} team got it wrong! -$${
+                    gameState.value * (gameState.daily_double ? 2 : 1)
+                  }. Teams ${remainingTeams
+                    .map((t) => t.toUpperCase())
+                    .join(", ")} can still buzz in.`,
+                  "success"
+                );
+              } else {
+                showToast(
+                  `${gameState.buzzed_player.toUpperCase()} team got it wrong! -$${
+                    gameState.value * (gameState.daily_double ? 2 : 1)
+                  }. No teams left - question remains active.`,
+                  "success"
+                );
+              }
+
+              // Don't mark question as complete - other teams can still try
+            } else {
+              showToast("Failed to reset buzzers", "error");
+            }
+          } else {
+            showToast("Failed to deduct points", "error");
+          }
+        } catch (error) {
+          console.error("Error processing incorrect answer:", error);
+          showToast("Failed to process incorrect answer", "error");
+        }
+      }
+
+      // Helper function to get current question data
+      async function getCurrentQuestionData() {
+        try {
+          const response = await fetch("/api/current-question");
+          const data = await response.json();
+          return data.question;
+        } catch (error) {
+          console.error("Error getting current question:", error);
+          return null;
+        }
+      }
+
+      // Mark question as completed - same as board page
+      async function markQuestionCompleted(question) {
+        if (!question) return;
+
+        try {
+          const response = await fetch("/api/mark-question", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              category: question.category,
+              points: question.points,
+              correct: true,
+            }),
+          });
+
+          if (response.ok) {
+            console.log("Question marked as completed on board");
+          } else {
+            console.error("Failed to mark question as completed");
+          }
+        } catch (error) {
+          console.error("Error marking question as completed:", error);
+        }
+      }
+
+      // Daily Double Control Functions
+      function showDailyDoubleControls() {
+        const section = document.getElementById("daily-double-section");
+        const button = document.getElementById("daily-double-button");
+
+        section.classList.remove("hidden");
+        button.classList.add("hidden");
+
+        showToast(
+          "Daily Double mode activated - set custom points and select player",
+          "success"
+        );
+      }
+
+      function cancelDailyDouble() {
+        const section = document.getElementById("daily-double-section");
+        const button = document.getElementById("daily-double-button");
+
+        section.classList.add("hidden");
+        button.classList.remove("hidden");
+
+        showToast("Daily Double cancelled", "success");
+      }
+
+      async function activateDailyDouble() {
+        const customPoints = parseInt(
+          document.getElementById("custom-points").value
+        );
+        const selectedPlayer = document.getElementById("selected-player").value;
+
+        if (!customPoints || customPoints < 100) {
+          showToast("Please enter a valid point value (minimum 100)", "error");
+          return;
+        }
+
+        try {
+          // First, set the question value and daily double mode
+          const setupResponse = await fetch("/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              value: customPoints,
+              double: true,
+            }),
+          });
+
+          if (!setupResponse.ok) {
+            showToast("Failed to set Daily Double parameters", "error");
+            return;
+          }
+
+          // Update our local state
+          const result = await setupResponse.json();
+          currentState = result.state;
+          updateScoresTable();
+
+          // Now activate the selected buzzers
+          if (selectedPlayer === "all") {
+            // Enable all players
+            await fetch("/ready");
+            showToast(
+              `Daily Double activated! All players can buzz in for $${customPoints}`,
+              "success"
+            );
+          } else {
+            // Enable only the selected player
+            const enableResponse = await fetch("/enable_single_player", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ player: selectedPlayer }),
+            });
+
+            if (enableResponse.ok) {
+              showToast(
+                `Daily Double activated! Only ${selectedPlayer.toUpperCase()} team can buzz in for $${customPoints}`,
+                "success"
+              );
+            } else {
+              showToast("Failed to enable selected player", "error");
+              return;
+            }
+          }
+
+          // Hide the Daily Double controls
+          cancelDailyDouble();
+        } catch (error) {
+          console.error("Error activating Daily Double:", error);
+          showToast("Failed to activate Daily Double", "error");
+        }
+      }
+    </script>
+  </body>
+</html>

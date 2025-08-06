@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jeopardy Board</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap");
+
+      .jeopardy-font {
+        font-family: "Oswald", sans-serif;
+      }
+
+      .question-cell {
+        aspect-ratio: 2;
+        min-height: 100px;
+      }
+
+      @media (max-width: 768px) {
+        .question-cell {
+          min-height: 80px;
+        }
+      }
+
+      .question-modal {
+        backdrop-filter: blur(10px);
+      }
+
+      .answered {
+        background: linear-gradient(45deg, #1f2937, #374151);
+        opacity: 0.6;
+      }
+
+      .current-question {
+        background: linear-gradient(45deg, #dc2626, #ef4444) !important;
+        animation: pulse-red 2s infinite;
+        border-color: #fbbf24 !important;
+      }
+
+      @keyframes pulse-red {
+        0%,
+        100% {
+          box-shadow: 0 0 20px rgba(220, 38, 38, 0.6);
+        }
+        50% {
+          box-shadow: 0 0 30px rgba(220, 38, 38, 0.8);
+        }
+      }
+
+      .shake {
+        animation: shake 0.5s;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-5px);
+        }
+        75% {
+          transform: translateX(5px);
+        }
+      }
+
+      .pulse-blue {
+        animation: pulse-blue 2s infinite;
+      }
+
+      @keyframes pulse-blue {
+        0%,
+        100% {
+          background-color: #1d4ed8;
+          box-shadow: 0 0 20px rgba(29, 78, 216, 0.3);
+        }
+        50% {
+          background-color: #2563eb;
+          box-shadow: 0 0 30px rgba(29, 78, 216, 0.6);
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 min-h-screen jeopardy-font"
+  >
+    <!-- Header -->
+    <header class="text-center py-8">
+      <h1 class="text-6xl font-bold text-yellow-400 drop-shadow-lg mb-2">
+        JEOPARDY!
+      </h1>
+      <p class="text-xl text-blue-200">Harry Potter Edition</p>
+
+      <!-- Team Scores -->
+      <div class="flex justify-around space-x-4 my-6">
+        <div
+          class="bg-green-700 text-white px-6 py-3 rounded-lg border-2 border-green-500"
+        >
+          <div class="text-sm font-semibold">Slytherin</div>
+          <div class="text-3xl font-bold" id="green-score">$0</div>
+        </div>
+        <div
+          class="bg-red-700 text-white px-6 py-3 rounded-lg border-2 border-red-500"
+        >
+          <div class="text-sm font-semibold">Gryffindor</div>
+          <div class="text-3xl font-bold" id="red-score">$0</div>
+        </div>
+        <div
+          class="bg-yellow-600 text-white px-6 py-3 rounded-lg border-2 border-yellow-500"
+        >
+          <div class="text-sm font-semibold">Hufflepuff</div>
+          <div class="text-3xl font-bold" id="yellow-score">$0</div>
+        </div>
+        <div
+          class="bg-blue-600 text-white px-6 py-3 rounded-lg border-2 border-blue-400"
+        >
+          <div class="text-sm font-semibold">Ravenclaw</div>
+          <div class="text-3xl font-bold" id="blue-score">$0</div>
+        </div>
+      </div>
+
+      <div class="mt-4 space-x-4">
+        <button
+          onclick="resetBoard()"
+          class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition-colors"
+        >
+          🔄 Reset Board
+        </button>
+        <a
+          href="/"
+          class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors inline-block"
+        >
+          🎯 Host Control
+        </a>
+      </div>
+    </header>
+
+    <!-- Game Board -->
+    <main class="container mx-auto px-4 pb-8">
+      <div id="game-board" class="bg-black rounded-xl p-4 shadow-2xl">
+        <!-- Categories Row -->
+        <div id="categories-row" class="grid grid-cols-5 gap-2 mb-2">
+          <!-- Categories will be populated by JavaScript -->
+        </div>
+
+        <!-- Questions Grid -->
+        <div id="questions-grid" class="grid grid-cols-5 gap-2">
+          <!-- Questions will be populated by JavaScript -->
+        </div>
+      </div>
+    </main>
+
+    <!-- Question Modal -->
+    <div
+      id="question-modal"
+      class="hidden fixed inset-0 bg-black bg-opacity-75 question-modal z-50 flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-blue-900 rounded-xl shadow-2xl max-w-4xl w-full max-h-screen overflow-y-auto border-4 border-yellow-400"
+      >
+        <div class="p-8 text-center">
+          <div
+            class="text-yellow-400 text-2xl font-bold mb-4"
+            id="modal-category"
+          ></div>
+
+          <!-- Daily Double Indicator -->
+          <div id="daily-double-indicator" class="hidden mb-4">
+            <div
+              class="bg-red-600 text-white px-6 py-3 rounded-lg border-4 border-yellow-400 animate-pulse shadow-lg"
+            >
+              <div class="text-2xl font-black tracking-wider">
+                ⚡ DAILY DOUBLE! ⚡
+              </div>
+              <div class="text-sm font-semibold mt-1">
+                This question is worth double points!
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="text-6xl font-bold text-white mb-8"
+            id="modal-points"
+          ></div>
+          <div
+            class="text-3xl text-blue-100 mb-8 leading-relaxed"
+            id="modal-question"
+          ></div>
+
+          <!-- Buzzer Status -->
+          <div id="buzzer-status" class="mb-6 hidden">
+            <div
+              class="bg-yellow-400 text-black p-4 rounded-lg border-2 border-yellow-600"
+            >
+              <div class="text-lg font-bold mb-2">🚨 BUZZER ACTIVATED!</div>
+              <div class="text-xl font-black" id="buzzed-player">
+                Waiting for buzz...
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex justify-center space-x-4">
+              <button
+                id="activate-question-btn"
+                onclick="activateCurrentQuestion()"
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-8 rounded-lg text-xl transition-colors"
+              >
+                🚨 Activate & Ready Buzzers
+              </button>
+              <button
+                id="show-answer-btn"
+                onclick="showAnswer()"
+                class="bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-4 px-8 rounded-lg text-xl transition-colors"
+              >
+                Show Answer
+              </button>
+            </div>
+
+            <div id="answer-section" class="hidden">
+              <div
+                class="bg-yellow-400 text-black p-6 rounded-lg text-2xl font-bold mb-6"
+                id="modal-answer"
+              ></div>
+              <div class="space-x-4">
+                <button
+                  onclick="markCorrect()"
+                  class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+                >
+                  ✅ Correct
+                </button>
+                <button
+                  onclick="markIncorrect()"
+                  class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+                >
+                  ❌ Incorrect
+                </button>
+                <button
+                  onclick="skipQuestion()"
+                  class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+                >
+                  ⏭️ Skip Question
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button
+            onclick="closeModal()"
+            class="absolute top-4 right-4 text-white hover:text-yellow-400 text-3xl font-bold"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let boardData = null;
+      let currentQuestion = null;
+      let scoresInterval = null;
+      let buzzerCheckInterval = null;
+      let eliminatedTeams = []; // Track teams that got the current question wrong
+      let previousBuzzedPlayer = null; // Track previous buzzer state to detect resets
+      let previousScores = {
+        slytherin: 0,
+        gryffindor: 0,
+        hufflepuff: 0,
+        ravenclaw: 0,
+      }; // Track score changes
+
+      // Load board data on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        loadBoard();
+        startScoreUpdates();
+        startBoardRefresh();
+        startCurrentQuestionPolling();
+      });
+
+      async function loadBoard() {
+        try {
+          const response = await fetch("/api/board");
+          boardData = await response.json();
+          renderBoard();
+        } catch (error) {
+          console.error("Error loading board:", error);
+          showError("Failed to load questions");
+        }
+      }
+
+      function startBoardRefresh() {
+        // Refresh board data every 10 seconds to catch updates from admin (less frequent to avoid conflicts)
+        setInterval(async () => {
+          // Only refresh if no modal is open to avoid disrupting active questions
+          if (
+            document
+              .getElementById("question-modal")
+              .classList.contains("hidden")
+          ) {
+            await loadBoard();
+          }
+        }, 10000);
+      }
+
+      function startCurrentQuestionPolling() {
+        // Poll for current question status every 2 seconds when modal is open
+        setInterval(async () => {
+          if (
+            !document
+              .getElementById("question-modal")
+              .classList.contains("hidden") &&
+            currentQuestion
+          ) {
+            await checkCurrentQuestionStatus();
+          }
+        }, 2000);
+      }
+
+      async function checkCurrentQuestionStatus() {
+        try {
+          // Only check for completion if the question is actually activated
+          // (i.e., buzzers are active and game is in progress)
+          if (!currentQuestion || !isQuestionActivated()) {
+            return; // Don't check status for questions that are just being viewed
+          }
+
+          // Check if current question has been completed from admin side
+          const currentQuestionResponse = await fetch("/api/current-question");
+          const currentQuestionData = await currentQuestionResponse.json();
+
+          // Only consider it completed if it was the active question and now it's gone
+          if (!currentQuestionData.question) {
+            // The active question was completed from admin side
+            console.log(
+              "Active question completed from admin side - updating board"
+            );
+            closeModal();
+            await loadBoard();
+            showSuccess("Question completed from host control!");
+            return;
+          }
+
+          // Check if question was marked as answered in board data
+          if (boardData && currentQuestion) {
+            const category = boardData.categories.find(
+              (c) => c.name === currentQuestion.category
+            );
+            if (category) {
+              const question = category.questions.find(
+                (q) => q.points === currentQuestion.points
+              );
+              if (question && question.answered === true) {
+                // Question was marked as answered - show the answer if not already shown
+                const answerSection = document.getElementById("answer-section");
+                if (answerSection.classList.contains("hidden")) {
+                  showAnswer();
+                  showSuccess("Answer revealed from host control!");
+                }
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error checking current question status:", error);
+        }
+      }
+
+      // Helper function to check if the current question is actually activated
+      function isQuestionActivated() {
+        const activateBtn = document.getElementById("activate-question-btn");
+        return activateBtn && activateBtn.classList.contains("hidden");
+      }
+
+      function startScoreUpdates() {
+        // Update scores immediately
+        updateScores();
+
+        // Update scores every 2 seconds
+        scoresInterval = setInterval(updateScores, 2000);
+      }
+
+      async function updateScores() {
+        try {
+          const response = await fetch("/get_state");
+          const state = await response.json();
+
+          // Check for score changes only when modal is open but answer is not yet revealed
+          const modalOpen = !document
+            .getElementById("question-modal")
+            .classList.contains("hidden");
+          const answerSection = document.getElementById("answer-section");
+
+          if (
+            modalOpen &&
+            answerSection &&
+            answerSection.classList.contains("hidden") &&
+            currentQuestion
+          ) {
+            // Check if any player's score increased (indicating correct answer from admin)
+            for (const team of [
+              "slytherin",
+              "gryffindor",
+              "hufflepuff",
+              "ravenclaw",
+            ]) {
+              if (state.scores[team] > previousScores[team]) {
+                console.log(
+                  `${team} score increased from ${previousScores[team]} to ${state.scores[team]} - showing answer from admin action`
+                );
+                showAnswer();
+                showAnswerFromAdmin(team); // Special handling for admin-awarded correct answers
+                showSuccess(
+                  `${team.toUpperCase()} team got it right from host control! Answer revealed.`
+                );
+                break;
+              }
+            }
+          }
+
+          // Update previous scores for next check
+          previousScores = { ...state.scores };
+
+          // Update score display
+          document.getElementById(
+            "green-score"
+          ).textContent = `$${state.scores.slytherin}`;
+          document.getElementById(
+            "red-score"
+          ).textContent = `$${state.scores.gryffindor}`;
+          document.getElementById(
+            "yellow-score"
+          ).textContent = `$${state.scores.hufflepuff}`;
+          document.getElementById(
+            "blue-score"
+          ).textContent = `$${state.scores.ravenclaw}`;
+
+          // Update buzzer status if modal is open
+          updateBuzzerStatus(state);
+        } catch (error) {
+          console.error("Error updating scores:", error);
+        }
+      }
+
+      function updateBuzzerStatus(state) {
+        const buzzerStatus = document.getElementById("buzzer-status");
+
+        // Only update if modal is open and question is active
+        if (
+          document.getElementById("question-modal").classList.contains("hidden")
+        ) {
+          return; // Modal not open
+        }
+
+        // Check if the answer section has been replaced with admin resolution UI
+        const buttonContainer = document.querySelector(
+          "#answer-section .space-x-4"
+        );
+        if (
+          buttonContainer &&
+          buttonContainer.innerHTML.includes("Mark Question Complete")
+        ) {
+          // Question was resolved from admin - don't show buzzer status
+          buzzerStatus.classList.add("hidden");
+          return;
+        }
+
+        // Detect if buzzer was reset (someone answered incorrectly from admin or board)
+        if (previousBuzzedPlayer && !state.buzzed_player) {
+          // Buzzer was reset - add the previous player to eliminated list if not already there
+          if (!eliminatedTeams.includes(previousBuzzedPlayer)) {
+            eliminatedTeams.push(previousBuzzedPlayer);
+            console.log(
+              `Added ${previousBuzzedPlayer} to eliminated teams from buzzer reset`
+            );
+            showSuccess(
+              `${previousBuzzedPlayer.toUpperCase()} team got it wrong. Other teams can buzz in.`
+            );
+          }
+        }
+
+        // Update tracking variable
+        previousBuzzedPlayer = state.buzzed_player;
+
+        if (state.buzzed_player) {
+          buzzerStatus.classList.remove("hidden");
+
+          // Color-code the buzzer status based on team
+          const teamColors = {
+            slytherin: "bg-green-500 border-green-600 text-white",
+            gryffindor: "bg-red-500 border-red-600 text-white",
+            hufflepuff: "bg-yellow-500 border-yellow-600 text-white",
+            ravenclaw: "bg-blue-500 border-blue-600 text-white",
+          };
+
+          const colorClass =
+            teamColors[state.buzzed_player] ||
+            "bg-yellow-400 border-yellow-600 text-black";
+
+          // Show eliminated teams information
+          const eliminatedInfo =
+            eliminatedTeams.length > 0
+              ? `<div class="text-sm mt-2 opacity-75">Eliminated: ${eliminatedTeams
+                  .map((t) => t.toUpperCase())
+                  .join(", ")}</div>`
+              : "";
+
+          buzzerStatus.innerHTML = `
+            <div class="${colorClass} p-4 rounded-lg border-2">
+              <div class="text-lg font-bold mb-2">🚨 BUZZER ACTIVATED!</div>
+              <div class="text-xl font-black">${state.buzzed_player.toUpperCase()} TEAM BUZZED IN!</div>
+              ${eliminatedInfo}
+            </div>
+          `;
+        } else {
+          // No one has buzzed in
+          if (eliminatedTeams.length > 0) {
+            // Show eliminated teams status
+            const remainingTeams = [
+              "slytherin",
+              "gryffindor",
+              "hufflepuff",
+              "ravenclaw",
+            ].filter((team) => !eliminatedTeams.includes(team));
+
+            buzzerStatus.classList.remove("hidden");
+            buzzerStatus.innerHTML = `
+              <div class="bg-gray-600 text-white p-4 rounded-lg border-2">
+                <div class="text-lg font-bold mb-2">⏳ WAITING FOR BUZZER</div>
+                <div class="text-sm">Eliminated: ${eliminatedTeams
+                  .map((t) => t.toUpperCase())
+                  .join(", ")}</div>
+                <div class="text-sm mt-1">Available: ${remainingTeams
+                  .map((t) => t.toUpperCase())
+                  .join(", ")}</div>
+              </div>
+            `;
+          } else {
+            buzzerStatus.classList.add("hidden");
+          }
+        }
+      }
+
+      function renderBoard() {
+        renderCategories();
+        renderQuestions();
+      }
+
+      function renderCategories() {
+        const categoriesRow = document.getElementById("categories-row");
+        categoriesRow.innerHTML = "";
+
+        boardData.categories.forEach((category) => {
+          const categoryCell = document.createElement("div");
+          categoryCell.className =
+            "bg-blue-800 text-yellow-400 font-bold text-center py-4 px-2 rounded-lg border-2 border-yellow-400";
+          categoryCell.innerHTML = `
+                    <div class="text-lg md:text-xl lg:text-2xl leading-tight">
+                        ${category.name.toUpperCase()}
+                    </div>
+                `;
+          categoriesRow.appendChild(categoryCell);
+        });
+      }
+
+      function renderQuestions() {
+        const questionsGrid = document.getElementById("questions-grid");
+        questionsGrid.innerHTML = "";
+
+        // Create 5 rows (for points 100, 200, 300, 400, 500)
+        const pointValues = [100, 200, 300, 400, 500];
+
+        pointValues.forEach((points) => {
+          boardData.categories.forEach((category, categoryIndex) => {
+            const question = category.questions.find(
+              (q) => q.points === points
+            );
+            const cell = document.createElement("div");
+
+            if (question) {
+              let cellClass = `question-cell bg-blue-700 hover:bg-blue-600 text-yellow-400 font-bold text-center flex items-center justify-center rounded-lg border-2 border-blue-500 cursor-pointer transition-all transform hover:scale-105`;
+
+              if (question.answered === true) {
+                cellClass = `question-cell answered cursor-not-allowed hover:scale-100 text-center flex items-center justify-center rounded-lg border-2 border-gray-600`;
+                cell.className = cellClass;
+                cell.innerHTML = `<div class="text-2xl md:text-3xl lg:text-4xl text-gray-500">✓</div>`;
+              } else if (question.answered === "current") {
+                cellClass += ` current-question`;
+                cell.className = cellClass;
+                cell.innerHTML = `
+                  <div class="text-2xl md:text-3xl lg:text-4xl">$${points}</div>
+                  <div class="absolute top-2 left-2 bg-yellow-400 text-black text-xs px-2 py-1 rounded font-bold">
+                    ACTIVE
+                  </div>
+                `;
+                cell.onclick = () => showQuestion(category.name, points);
+              } else {
+                cell.className = cellClass;
+                cell.innerHTML = `<div class="text-2xl md:text-3xl lg:text-4xl">$${points}</div>`;
+                cell.onclick = () => showQuestion(category.name, points);
+              }
+            } else {
+              // Empty cell if no question exists for this point value
+              cell.className =
+                "question-cell bg-gray-800 rounded-lg border-2 border-gray-600";
+            }
+
+            questionsGrid.appendChild(cell);
+          });
+        });
+      }
+
+      async function showQuestion(category, points) {
+        try {
+          const response = await fetch(
+            `/api/question/${encodeURIComponent(category)}/${points}`
+          );
+          const question = await response.json();
+
+          if (question.error) {
+            showError(question.error);
+            return;
+          }
+
+          // Get the full question data to check for dailyDouble
+          const fullQuestion = boardData.categories
+            .find((cat) => cat.name === category)
+            ?.questions.find((q) => q.points === points);
+
+          currentQuestion = {
+            category,
+            points,
+            dailyDouble: fullQuestion?.dailyDouble || false,
+            ...question,
+          };
+
+          document.getElementById("modal-category").textContent = category;
+          document.getElementById("modal-points").textContent = `$${points}`;
+          document.getElementById("modal-question").textContent =
+            question.question;
+          document.getElementById("modal-answer").textContent = question.answer;
+
+          // Show/hide Daily Double indicator
+          const dailyDoubleIndicator = document.getElementById(
+            "daily-double-indicator"
+          );
+          if (currentQuestion.dailyDouble) {
+            dailyDoubleIndicator.classList.remove("hidden");
+          } else {
+            dailyDoubleIndicator.classList.add("hidden");
+          }
+
+          // Show/hide activate button based on question status
+          const activateBtn = document.getElementById("activate-question-btn");
+          const questionData = fullQuestion;
+          if (questionData && questionData.answered === "current") {
+            activateBtn.classList.add("hidden");
+          } else if (questionData && questionData.answered === true) {
+            activateBtn.classList.add("hidden");
+          } else {
+            activateBtn.classList.remove("hidden");
+          }
+
+          // Reset modal state
+          document.getElementById("show-answer-btn").classList.remove("hidden");
+          document.getElementById("answer-section").classList.add("hidden");
+          document.getElementById("buzzer-status").classList.add("hidden");
+
+          // Reset answer section to original buttons (in case it was modified by admin action)
+          resetAnswerSection();
+
+          // Initialize score tracking for this question
+          const stateResponse = await fetch("/get_state");
+          const currentState = await stateResponse.json();
+          previousScores = { ...currentState.scores };
+          console.log("Initialized previous scores:", previousScores);
+
+          document.getElementById("question-modal").classList.remove("hidden");
+        } catch (error) {
+          console.error("Error loading question:", error);
+          showError("Failed to load question");
+        }
+      }
+
+      function showAnswer() {
+        document.getElementById("show-answer-btn").classList.add("hidden");
+        document.getElementById("answer-section").classList.remove("hidden");
+      }
+
+      function closeModal() {
+        document.getElementById("question-modal").classList.add("hidden");
+        currentQuestion = null;
+        // Reset eliminated teams when closing modal (in case question wasn't completed)
+        eliminatedTeams = [];
+        // Reset buzzer tracking
+        previousBuzzedPlayer = null;
+        // Reset score tracking
+        previousScores = {
+          slytherin: 0,
+          gryffindor: 0,
+          hufflepuff: 0,
+          ravenclaw: 0,
+        };
+        // Reset answer section to original state
+        resetAnswerSection();
+      }
+
+      async function markCorrect() {
+        if (!currentQuestion) return;
+
+        try {
+          // Get current game state to know who buzzed
+          const stateResponse = await fetch("/get_state");
+          const gameState = await stateResponse.json();
+
+          if (!gameState.buzzed_player) {
+            showError("No player has buzzed in!");
+            return;
+          }
+
+          // Award points to the buzzer player
+          const correctResponse = await fetch(
+            `/correct/${gameState.buzzed_player}`
+          );
+          if (correctResponse.ok) {
+            // Mark question as answered
+            await markQuestionCompleted();
+
+            // Disable Arduino buzzers since question is complete
+            console.log("Calling /disable_buzzers to turn off all LEDs");
+            const disableResponse = await fetch("/disable_buzzers");
+            if (disableResponse.ok) {
+              console.log("Successfully disabled Arduino buzzers");
+            } else {
+              console.error("Failed to disable Arduino buzzers");
+            }
+
+            // Reset eliminated teams since question is complete
+            eliminatedTeams = [];
+
+            closeModal();
+            showSuccess(
+              `${gameState.buzzed_player.toUpperCase()} team got it right! +$${
+                gameState.value * (gameState.double_jeopardy ? 2 : 1)
+              }`
+            );
+          } else {
+            showError("Failed to award points");
+          }
+        } catch (error) {
+          console.error("Error processing correct answer:", error);
+          showError("Failed to process correct answer");
+        }
+      }
+
+      async function markIncorrect() {
+        if (!currentQuestion) return;
+
+        try {
+          // Get current game state to know who buzzed
+          const stateResponse = await fetch("/get_state");
+          const gameState = await stateResponse.json();
+
+          if (!gameState.buzzed_player) {
+            showError("No player has buzzed in!");
+            return;
+          }
+
+          // Add team to eliminated list for this question
+          if (!eliminatedTeams.includes(gameState.buzzed_player)) {
+            eliminatedTeams.push(gameState.buzzed_player);
+          }
+
+          // Deduct points from the buzzer player
+          const incorrectResponse = await fetch(
+            `/incorrect/${gameState.buzzed_player}`
+          );
+          if (incorrectResponse.ok) {
+            // Reset buzzers excluding eliminated teams
+            const resetResponse = await fetch("/reset_buzzers_exclude", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                excludedTeams: eliminatedTeams,
+              }),
+            });
+            if (resetResponse.ok) {
+              const remainingTeams = [
+                "slytherin",
+                "gryffindor",
+                "hufflepuff",
+                "ravenclaw",
+              ].filter((team) => !eliminatedTeams.includes(team));
+
+              if (remainingTeams.length > 0) {
+                showSuccess(
+                  `${gameState.buzzed_player.toUpperCase()} team got it wrong! -$${
+                    gameState.value * (gameState.double_jeopardy ? 2 : 1)
+                  }. Teams ${remainingTeams
+                    .map((t) => t.toUpperCase())
+                    .join(", ")} can still buzz in.`
+                );
+              } else {
+                showSuccess(
+                  `${gameState.buzzed_player.toUpperCase()} team got it wrong! -$${
+                    gameState.value * (gameState.double_jeopardy ? 2 : 1)
+                  }. No teams left - consider skipping this question.`
+                );
+              }
+
+              // Don't close modal - let other players try
+              // The modal stays open for other players to buzz in
+            } else {
+              showError("Failed to reset buzzers");
+            }
+          } else {
+            showError("Failed to deduct points");
+          }
+        } catch (error) {
+          console.error("Error processing incorrect answer:", error);
+          showError("Failed to process incorrect answer");
+        }
+      }
+
+      async function skipQuestion() {
+        if (!currentQuestion) return;
+
+        try {
+          // Mark question as answered without awarding points
+          await markQuestionCompleted();
+
+          // Reset eliminated teams since question is complete
+          eliminatedTeams = [];
+
+          // Disable Arduino buzzers since question is complete
+          await fetch("/disable_buzzers");
+
+          closeModal();
+          showSuccess("Question skipped - no points awarded");
+        } catch (error) {
+          console.error("Error skipping question:", error);
+          showError("Failed to skip question");
+        }
+      }
+
+      async function markQuestionCompleted() {
+        if (!currentQuestion) return;
+
+        try {
+          const response = await fetch("/api/mark-question", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              category: currentQuestion.category,
+              points: currentQuestion.points,
+              correct: true,
+            }),
+          });
+
+          if (response.ok) {
+            // Update local board data
+            const category = boardData.categories.find(
+              (c) => c.name === currentQuestion.category
+            );
+            if (category) {
+              const question = category.questions.find(
+                (q) => q.points === currentQuestion.points
+              );
+              if (question) {
+                question.answered = true;
+              }
+            }
+            renderQuestions();
+          }
+        } catch (error) {
+          console.error("Error marking question as completed:", error);
+        }
+      }
+
+      // Legacy function kept for compatibility
+      async function markQuestion(correct) {
+        if (!currentQuestion) return;
+
+        try {
+          const response = await fetch("/api/mark-question", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              category: currentQuestion.category,
+              points: currentQuestion.points,
+              correct: correct,
+            }),
+          });
+
+          if (response.ok) {
+            // Update local board data
+            const category = boardData.categories.find(
+              (c) => c.name === currentQuestion.category
+            );
+            if (category) {
+              const question = category.questions.find(
+                (q) => q.points === currentQuestion.points
+              );
+              if (question) {
+                question.answered = true;
+              }
+            }
+
+            closeModal();
+            renderQuestions();
+
+            showSuccess(
+              correct ? "Correct answer!" : "Question marked as answered"
+            );
+          } else {
+            showError("Failed to mark question");
+          }
+        } catch (error) {
+          console.error("Error marking question:", error);
+          showError("Failed to mark question");
+        }
+      }
+
+      async function resetBoard() {
+        if (!confirm("Are you sure you want to reset the entire board?"))
+          return;
+
+        try {
+          const response = await fetch("/api/reset-board", { method: "POST" });
+          if (response.ok) {
+            await loadBoard();
+            showSuccess("Board reset successfully!");
+          } else {
+            showError("Failed to reset board");
+          }
+        } catch (error) {
+          console.error("Error resetting board:", error);
+          showError("Failed to reset board");
+        }
+      }
+
+      async function activateCurrentQuestion() {
+        if (!currentQuestion) return;
+
+        // Reset eliminated teams for new question
+        eliminatedTeams = [];
+
+        await activateQuestion(
+          currentQuestion.category,
+          currentQuestion.points
+        );
+
+        // Hide the activate button after activation
+        document
+          .getElementById("activate-question-btn")
+          .classList.add("hidden");
+      }
+
+      async function activateQuestion(category, points) {
+        try {
+          const response = await fetch("/api/activate-question", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              category: category,
+              points: points,
+            }),
+          });
+
+          if (response.ok) {
+            const result = await response.json();
+
+            // Update local board data to show the question as current
+            const categoryData = boardData.categories.find(
+              (c) => c.name === category
+            );
+            if (categoryData) {
+              // Clear any previous current question
+              boardData.categories.forEach((cat) => {
+                cat.questions.forEach((q) => {
+                  if (q.answered === "current") q.answered = false;
+                });
+              });
+
+              // Set the new current question
+              const question = categoryData.questions.find(
+                (q) => q.points === points
+              );
+              if (question) {
+                question.answered = "current";
+              }
+            }
+
+            renderQuestions();
+
+            const doubleText = result.question.dailyDouble
+              ? " (Daily Double!)"
+              : "";
+            showSuccess(
+              `Activated: ${category} $${points}${doubleText} - Buzzers are ready!`
+            );
+          } else {
+            const error = await response.json();
+            showError(error.error || "Failed to activate question");
+          }
+        } catch (error) {
+          console.error("Error activating question:", error);
+          showError("Failed to activate question");
+        }
+      }
+
+      function showError(message) {
+        const toast = createToast(message, "error");
+        document.body.appendChild(toast);
+      }
+
+      function showSuccess(message) {
+        const toast = createToast(message, "success");
+        document.body.appendChild(toast);
+      }
+
+      function createToast(message, type) {
+        const toast = document.createElement("div");
+        const bgColor = type === "error" ? "bg-red-600" : "bg-green-600";
+
+        toast.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform duration-300`;
+        toast.textContent = message;
+
+        // Slide in
+        setTimeout(() => {
+          toast.classList.remove("translate-x-full");
+        }, 100);
+
+        // Slide out and remove
+        setTimeout(() => {
+          toast.classList.add("translate-x-full");
+          setTimeout(() => {
+            if (toast.parentNode) {
+              toast.parentNode.removeChild(toast);
+            }
+          }, 300);
+        }, 3000);
+
+        return toast;
+      }
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal();
+        }
+        if (
+          e.key === " " &&
+          currentQuestion &&
+          !document
+            .getElementById("answer-section")
+            .classList.contains("hidden")
+        ) {
+          e.preventDefault();
+          markCorrect();
+        }
+      });
+
+      // Cleanup on page unload
+      window.addEventListener("beforeunload", () => {
+        if (scoresInterval) {
+          clearInterval(scoresInterval);
+        }
+      });
+
+      // Special function to handle answers marked correct from admin
+      function showAnswerFromAdmin(teamThatGotItRight) {
+        const answerSection = document.getElementById("answer-section");
+        const showAnswerBtn = document.getElementById("show-answer-btn");
+
+        // Show the answer section
+        showAnswerBtn.classList.add("hidden");
+        answerSection.classList.remove("hidden");
+
+        // Replace the normal buttons with a completion button
+        const buttonContainer = answerSection.querySelector(".space-x-4");
+        if (buttonContainer) {
+          buttonContainer.innerHTML = `
+            <div class="bg-green-100 border border-green-300 text-green-800 p-4 rounded-lg mb-4">
+              <div class="font-bold text-lg">✅ Question Resolved!</div>
+              <div class="text-sm">${teamThatGotItRight.toUpperCase()} team answered correctly from host control.</div>
+            </div>
+            <button
+              onclick="markQuestionResolvedFromAdmin()"
+              class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors w-full"
+            >
+              ✓ Mark Question Complete
+            </button>
+          `;
+        }
+
+        // Hide buzzer status since question is resolved
+        document.getElementById("buzzer-status").classList.add("hidden");
+      }
+
+      // Function to mark question complete when resolved from admin
+      async function markQuestionResolvedFromAdmin() {
+        if (!currentQuestion) return;
+
+        try {
+          // Mark question as completed
+          await markQuestionCompleted();
+
+          // Disable Arduino buzzers since question is complete
+          console.log("Calling /disable_buzzers to turn off all LEDs");
+          const disableResponse = await fetch("/disable_buzzers");
+          if (disableResponse.ok) {
+            console.log("Successfully disabled Arduino buzzers");
+          } else {
+            console.error("Failed to disable Arduino buzzers");
+          }
+
+          // Reset eliminated teams since question is complete
+          eliminatedTeams = [];
+
+          closeModal();
+          showSuccess("Question marked as complete!");
+        } catch (error) {
+          console.error("Error marking question as resolved:", error);
+          showError("Failed to mark question as complete");
+        }
+      }
+
+      // Reset the answer section to its original state (undo admin resolution UI)
+      function resetAnswerSection() {
+        const answerSection = document.getElementById("answer-section");
+        const buttonContainer = answerSection.querySelector(".space-x-4");
+
+        if (buttonContainer) {
+          // Restore original button layout
+          buttonContainer.innerHTML = `
+            <button
+              onclick="markCorrect()"
+              class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+            >
+              ✅ Correct
+            </button>
+            <button
+              onclick="markIncorrect()"
+              class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+            >
+              ❌ Incorrect
+            </button>
+            <button
+              onclick="skipQuestion()"
+              class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+            >
+              ⏭️ Skip Question
+            </button>
+          `;
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+Categories,Points,Question,Answer,DailyDouble
+Characters,100,What is the full name of Luke's twin sister?,Leia Organa,FALSE
+Characters,200,Who is revealed to be Luke's father?,Darth Vader,FALSE
+Characters,300,What kind of creature is Chewbacca?,Wookiee,FALSE
+Characters,400,Who says “It’s a trap!” in *Return of the Jedi*?,Admiral Ackbar,FALSE
+Characters,500,Which bounty hunter captures Han Solo?,Boba Fett,FALSE
+Locations,100,What desert planet does Luke Skywalker live on?,Tatooine,FALSE
+Locations,200,Where is the Rebel base located in *The Empire Strikes Back*?,Hoth,FALSE
+Locations,300,Where does Yoda train Luke?,Dagobah,FALSE
+Locations,400,What city in the clouds does Lando Calrissian govern?,Cloud City,FALSE
+Locations,500,What moon is the second Death Star orbiting?,Forest Moon of Endor,FALSE
+Events,100,What is the name of the battle in which the first Death Star is destroyed?,Battle of Yavin,TRUE
+Events,200,Who kills Emperor Palpatine in *Return of the Jedi*?,Darth Vader,FALSE
+Events,300,What does the Emperor try to do to Luke with Force lightning?,Turn him to the dark side or kill him,FALSE
+Events,400,How does Leia kill Jabba the Hutt?,Chokes him with a chain,FALSE
+Events,500,What event causes Luke to leave Dagobah early?,A vision of his friends in danger,FALSE
+Ships,100,What is the name of Han Solo’s ship?,Millennium Falcon,FALSE
+Ships,200,What ships do the Rebels fly to destroy the Death Star?,X-Wings,FALSE
+Ships,300,What is the name of Darth Vader's personal TIE Fighter?,TIE Advanced x1,TRUE
+Ships,400,What large ship is used by the Empire as a command vessel?,Star Destroyer,FALSE
+Ships,500,What type of ship is the Rebel blockade runner in the opening of *A New Hope*?,CR90 Corvette,FALSE
+Quotes,100,Who says "Do or do not. There is no try."?,Yoda,FALSE
+Quotes,200,Who says "I am your father."?,Darth Vader,FALSE
+Quotes,300,What are Han Solo’s last words before being frozen in carbonite?,“I know.”,FALSE
+Quotes,400,Who says “The Force will be with you, always.”?,Obi-Wan Kenobi,FALSE
+Quotes,500,Who says “Laugh it up, fuzzball.”?,Han Solo,FALSE
