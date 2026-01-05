@@ -4,8 +4,12 @@
   "description": "Node.js/Express version of the Jeopardy buzzer system",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "tsc",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "dev:frontend": "vite --config vite.config.mts",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "tsc",
+    "build:frontend": "vite build --config vite.config.mts",
     "start": "node dist/server.js",
     "clean": "rimraf dist"
   },
@@ -14,7 +18,8 @@
     "buzzer",
     "arduino",
     "express",
-    "typescript"
+    "typescript",
+    "svelte"
   ],
   "author": "Trevor",
   "license": "MIT",
@@ -22,14 +27,23 @@
     "cors": "^2.8.5",
     "csv-parser": "^3.2.0",
     "express": "^4.18.2",
-    "serialport": "^12.0.0"
+    "serialport": "^12.0.0",
+    "ws": "^8.16.0"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^3.0.1",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/node": "^20.11.5",
+    "@types/ws": "^8.5.10",
+    "autoprefixer": "^10.4.17",
+    "concurrently": "^8.2.2",
+    "postcss": "^8.4.33",
     "rimraf": "^5.0.5",
+    "svelte": "^4.2.8",
+    "tailwindcss": "^3.4.1",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "vite": "^5.0.11"
   }
 }
