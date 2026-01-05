@@ -1,0 +1,33 @@
+{
+  "gameTitle": "Harry Potter Jeopardy",
+  "teams": [
+    { 
+      "id": "slytherin", 
+      "name": "Slytherin",
+      "displayName": "Slytherin House",
+      "color": "green", 
+      "buzzerNumber": 1 
+    },
+    { 
+      "id": "gryffindor", 
+      "name": "Gryffindor",
+      "displayName": "Gryffindor House",
+      "color": "red", 
+      "buzzerNumber": 2 
+    },
+    { 
+      "id": "hufflepuff", 
+      "name": "Hufflepuff",
+      "displayName": "Hufflepuff House",
+      "color": "yellow", 
+      "buzzerNumber": 3 
+    },
+    { 
+      "id": "ravenclaw", 
+      "name": "Ravenclaw",
+      "displayName": "Ravenclaw House",
+      "color": "blue", 
+      "buzzerNumber": 4 
+    }
+  ]
+}

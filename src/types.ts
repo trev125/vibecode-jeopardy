@@ -3,6 +3,7 @@ export interface GameState {
   daily_double: boolean;
   scores: Record<string, number>;
   buzzed_player: string | null;
+  buzzers_ready: boolean;
 }
 
 export interface BuzzerEvent {
